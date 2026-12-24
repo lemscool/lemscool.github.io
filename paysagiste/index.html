@@ -1,6 +1,207 @@
 <!DOCTYPE html>
 <html lang="fr">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Applis</title>
-<style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0f172a;color:#f1f5f9;font:16px/1.5 system-ui,sans-serif;padding:20px;text-align:center}</style></head>
-<body><main><h1>🔒 Applis privées</h1><p>Cette page arrive bientôt.</p></main></body>
+<!-- CONNEXION COMMUNE : page à héberger sur GitHub Pages. Version 2.1.0 « Entrer avec son mail » (24/12/2026).
+     Elle ne contient aucun prénom, aucune donnée : l'appli n'est chargée qu'après la connexion.
+     Fabriquée par robot/page-connexion.js à partir de pages/connexion.html (dépôt privé). Ne pas modifier ici. -->
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0f172a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Paysagiste de poche</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px 16px;background:#0f172a;color:#f1f5f9;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  main{width:100%;max-width:400px;background:#1e293b;border-radius:20px;padding:24px 20px}
+  h1{font-size:22px;margin:0 0 6px} p{margin:0 0 14px;color:#cbd5e1}
+  label{display:block;font-weight:600;margin:12px 0 6px}
+  input{width:100%;padding:14px;border-radius:12px;border:1.5px solid #64748b;background:#0f172a;color:#fff;font-size:18px}
+  button{display:block;width:100%;min-height:48px;margin-top:14px;padding:12px;border:0;border-radius:12px;background:#fbbf24;color:#1e1b0b;font-size:16px;font-weight:700;cursor:pointer}
+  button.sec{background:#334155;color:#f1f5f9} button.lien{background:none;color:#93c5fd;font-weight:500;text-decoration:underline;margin-top:6px}
+  button:disabled{opacity:.55} :focus-visible{outline:3px solid #93c5fd;outline-offset:2px}
+  input.otp{font-size:28px;letter-spacing:.3em;text-align:center}
+  #msg{margin-top:14px;min-height:24px;color:#fca5a5} #msg.ok{color:#86efac}
+</style>
+</head>
+<body>
+<main><div id="vue"><h1>Paysagiste de poche</h1><p>Chargement…</p></div><div id="msg" role="status" aria-live="polite"></div></main>
+<script>
+(function () {
+  var API = 'https://script.google.com/macros/s/AKfycbwJJfdrI0IbgZQRfT2xvzv05Ja_MdDD4kgwD8NOOAoXM7APVxokCMm6M_3CdivLKl81/exec', NOM = 'Paysagiste de poche', CLE = 'cnx.paysagiste.';
+  var LS = { lire: function (n) { try { return localStorage.getItem(CLE + n) || ''; } catch (e) { return ''; } }, ecrire: function (n, v) { try { if (v) localStorage.setItem(CLE + n, v); else localStorage.removeItem(CLE + n); } catch (e) {} } };
+  var SS = { lire: function () { try { return sessionStorage.getItem(CLE + 's') || ''; } catch (e) { return ''; } }, ecrire: function (v) { try { if (v) sessionStorage.setItem(CLE + 's', v); else sessionStorage.removeItem(CLE + 's'); } catch (e) {} } };
+  var K = new URLSearchParams(location.search).get('k') || LS.lire('k'), S = SS.lire(), E = null, COMMUN = '';
+  /* rangement commun à toutes les applis de la même personne : appareil connu, passkey présente ici, « plus tard » */
+  function commun(n, v) { try { if (v === undefined) return localStorage.getItem(COMMUN + n) || ''; localStorage.setItem(COMMUN + n, v); } catch (e) {} return ''; }
+  /* navigateur intégré d'une autre appli (Facebook, Instagram…) : les passkeys n'y marchent pas */
+  var AILLEURS = /FBAN|FBAV|Instagram|Snapchat|TikTok|; wv\)/.test(navigator.userAgent) ? '<p>💡 Pour créer ta passkey, ouvre plutôt ce lien dans Chrome ou Safari (menu ⋮ ou ⋯).</p>' : '';
+  var $ = function (i) { return document.getElementById(i); };
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
+  function dire(t, ok) { var m = $('msg'); if (m) { m.textContent = t || ''; m.className = ok ? 'ok' : ''; } }
+  function vue(h, foyer) { $('vue').innerHTML = h; dire(''); if (foyer && $(foyer)) $(foyer).focus(); }
+
+  function poster(fn, args) {
+    return fetch(API, { method: 'POST', redirect: 'follow', credentials: 'omit', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: fn, args: args, k: K, s: S }) })
+      .then(function (r) { return r.json(); }, function () { throw new Error('Connexion impossible, vérifie Internet puis réessaie.'); })
+      .then(function (j) { if (j.ok) return j.r; var e = new Error(j.err); e.cnx = j.cnx; e.lien = j.lien; throw e; });
+  }
+  function cnx(action, d) { d = d || {}; d.session = S; d.appareil = COMMUN ? commun('appareil') : ''; return poster('cnx', [action, d]); }
+  /* Un seul envoi à la fois ; le message d'erreur s'affiche sous le formulaire */
+  function agir(p) {
+    var b = Array.prototype.slice.call(document.querySelectorAll('button')); b.forEach(function (x) { x.disabled = true; }); dire('Un instant…', true);
+    return p().catch(function (e) { b.forEach(function (x) { x.disabled = false; }); dire((e && (motPasskey(e) || e.message)) || String(e)); });
+  }
+  function sur(id, f) { if ($(id)) $(id).onclick = function () { agir(f); }; }
+  function formulaire(id, f) { $(id).onsubmit = function (ev) { ev.preventDefault(); agir(f); }; }
+
+  function depart() {
+    if (!K) return sansLien();
+    cnx('etat').then(function (e) {
+      E = e; LS.ecrire('k', K); COMMUN = 'cnx.c.' + e.compte + '.';
+      if (e.ouverte) return ouvrir();
+      if (e.passkeys || e.code) entree(); else bienvenue();
+    }).catch(function (e) { if (e.lien === false) { LS.ecrire('k', ''); K = ''; sansLien(); return dire(e.message); } vue('<h1>' + esc(NOM) + '</h1><button id="re">Réessayer</button>'); dire(e.message); sur('re', function () { depart(); return Promise.resolve(); }); });
+  }
+
+  /* ---------- sans lien personnel : l'adresse mail suffit pour retrouver son accès ---------- */
+  function sansLien() {
+    vue('<h1>' + esc(NOM) + '</h1><p>Entre avec ton adresse mail : tu reçois un code, et c’est tout.</p>' + AILLEURS + '<form id="f"><label for="mail">Ton adresse mail</label><input id="mail" type="email" autocomplete="email" required><button>Recevoir mon code</button></form><p style="margin-top:14px">Pas encore invité ? Demande un accès à l’administrateur.</p>', 'mail');
+    formulaire('f', function () { var m = $('mail').value.trim(); return cnx('trouver', { mail: m }).then(function (r) { recu(r.vers, 'retrouver', { mail: m }, 'Si cette adresse a un accès, le code vient de partir à '); }); });
+  }
+  function choisir(l) {
+    var prendre = function (x) { K = x.k; LS.ecrire('k', K); return connecte(x); };
+    if (!l.length) return Promise.reject(new Error('Aucun accès avec cette adresse.'));
+    if (l.length === 1) return prendre(l[0]);
+    vue('<h1>Qui es-tu ?</h1>' + l.map(function (x, i) { return '<button id="q' + i + '"' + (i ? ' class="sec"' : '') + '>' + esc(x.nom) + '</button>'; }).join(''), 'q0');
+    l.forEach(function (x, i) { sur('q' + i, function () { return Promise.resolve(prendre(x)); }); });
+  }
+
+  /* ---------- entrer par mail : première visite, code oublié, appareil sans passkey ---------- */
+  function bienvenue(retour) {
+    if (E.exige && !E.mail) {
+      vue('<h1>Salut ' + esc(E.nom) + ' 👋</h1><p>Ton adresse mail n’est pas encore notée. Le code sera envoyé à <b>l’administrateur</b>, qui te le donnera.</p>' + AILLEURS + '<button id="par">Demander mon code</button>', 'par');
+      return sur('par', function () { return cnx('demander', { parent: true }).then(function (r) { recu(r.vers, 'valider', {}); }); });
+    }
+    var connu = E.mail;   // masquée par le serveur ; vide si aucune adresse n’est connue
+    vue('<h1>Salut ' + esc(E.nom) + ' 👋</h1><p>' + (connu ? 'On t’envoie un code à <b>' + esc(connu) + '</b> pour vérifier que c’est bien toi.' : 'Donne ton adresse mail : on t’envoie un code pour vérifier que c’est bien toi.') + '</p>' + AILLEURS +
+      '<form id="f">' + (connu ? '' : '<label for="mail">Ton adresse mail</label><input id="mail" type="email" autocomplete="email" required>') + '<button id="go">Recevoir mon code</button></form>' +
+      '<button class="lien" id="par">Je n’ai pas accès à ce mail : envoyer à l’administrateur</button>' + (retour ? '<button class="lien" id="ret">Retour</button>' : ''), connu ? 'go' : 'mail');
+    var envoyer = function (parent) { return cnx('demander', { mail: $('mail') ? $('mail').value : '', parent: parent }).then(function (r) { recu(r.vers, 'valider', {}); }); };
+    formulaire('f', function () { return envoyer(false); }); sur('par', function () { return envoyer(true); });
+    sur('ret', function () { entree(); return Promise.resolve(); });
+  }
+  /* Saisie du code reçu : il part tout seul dès le 6e chiffre */
+  function recu(vers, action, d, debut) {
+    vue('<h1>Tape le code reçu</h1><p>' + (debut || 'Il vient de partir à ') + '<b>' + esc(vers) + '</b>. Regarde aussi dans les spams.</p><form id="f"><label for="otp">Code à 6 chiffres</label><input id="otp" class="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="7" required><button>Continuer</button></form><button class="lien" id="re">Rien reçu ? Recommencer</button>', 'otp');
+    var envoi = false, valider = function () { if (envoi) return Promise.resolve(); envoi = true; d.otp = $('otp').value; return cnx(action, d).then(function (r) { return r.choix ? choisir(r.choix) : connecte(r); }, function (e) { envoi = false; if ($('otp')) { $('otp').value = ''; } throw e; }); };
+    formulaire('f', valider); $('otp').oninput = function () { if (this.value.replace(/\D/g, '').length === 6) agir(valider); };
+    sur('re', function () { depart(); return Promise.resolve(); });
+  }
+
+  /* ---------- déjà venu : passkey, sinon code personnel, sinon mail ---------- */
+  function entree() {
+    var pk = E.passkeys && passkeyPossible();
+    if (!pk && !E.code) return bienvenue();
+    vue('<h1>Salut ' + esc(E.nom) + ' 👋</h1>' + (pk ? '<button id="pk">🔑 Entrer avec ma passkey</button>' : '') +
+      (E.code ? '<form id="f"><label for="c">Ton code personnel</label><input id="c" type="password" autocomplete="current-password" maxlength="40" required><button' + (pk ? ' class="sec"' : '') + '>Entrer</button></form>' : '') +
+      '<button class="lien" id="ou">' + (pk ? 'Pas de passkey sur cet appareil ? ' : '') + 'Recevoir un code par mail</button>', pk ? 'pk' : 'c');
+    if (E.code) formulaire('f', function () { return cnx('entrer', { code: $('c').value }).then(function (r) { if (r.verifier) recu(r.vers, 'confirmer', { ticket: r.ticket }); else return connecte(r); }); });
+    if (pk) preparer(false);
+    sur('pk', passkeyEntrer); sur('ou', function () { bienvenue(true); return Promise.resolve(); });
+  }
+  function connecte(r) {
+    S = r.session; SS.ecrire(S); if (r.compte) COMMUN = 'cnx.c.' + r.compte + '.'; if (r.appareil) commun('appareil', r.appareil);
+    if (r.parPasskey) commun('pk', '1');
+    if (!passkeyPossible()) return r.code || commun('tard') ? ouvrir() : codePerso();   /* pas de passkey ici : un code évite le mail à chaque fois */
+    if (!aProposer()) return ouvrir();
+    preparer(true);
+    vue('<h1>✅ C’est bon !</h1><p>Dernière étape : crée ta passkey. La prochaine fois, ton empreinte, ton visage ou le code de ton téléphone suffira, dans toutes les applis.</p><button id="oui">🔑 Créer ma passkey</button><button class="sec" id="non">Plus tard</button>' + (r.code ? '' : '<button class="lien" id="perso">Je préfère choisir un code</button>'), 'oui');
+    sur('oui', function () { return passkeyCreer().then(ouvrir); }); sur('non', function () { commun('tard', String(Date.now())); return ouvrir(); });
+    sur('perso', function () { codePerso(); return Promise.resolve(); });
+  }
+  function codePerso() {
+    vue('<h1>Choisis ton code</h1><form id="f"><label for="c1">Ton code (6 caractères minimum)</label><input id="c1" type="password" autocomplete="new-password" minlength="6" maxlength="40" required>' +
+      '<label for="c2">Encore une fois</label><input id="c2" type="password" autocomplete="new-password" maxlength="40" required><button>Enregistrer mon code</button></form><button class="lien" id="non">Passer</button>', 'c1');
+    sur('non', function () { commun('tard', String(Date.now())); return ouvrir(); });
+    formulaire('f', function () {
+      if ($('c1').value !== $('c2').value) return Promise.reject(new Error('Les deux codes sont différents.'));
+      return cnx('choisir', { code: $('c1').value }).then(function (r) { S = r.session; SS.ecrire(S); commun('appareil', r.appareil); commun('tard', String(Date.now())); return ouvrir(); });
+    });
+  }
+
+  /* ---------- passkey : une seule pour toutes les applis de lemscool.github.io ---------- */
+  function passkeyPossible() { return !!(window.PublicKeyCredential && navigator.credentials && navigator.credentials.create && window.isSecureContext); }
+  /* proposée sur CHAQUE appareil qui n'en a pas ; « Plus tard » la repousse de 7 jours */
+  function aProposer() { return !commun('pk') && Date.now() - Number(commun('tard') || 0) > 7 * 86400000; }
+  function b64(b) { var s = ''; new Uint8Array(b).forEach(function (x) { s += String.fromCharCode(x); }); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+  function oct(s) { s = atob(s.replace(/-/g, '+').replace(/_/g, '/')); var a = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return a; }
+  function cles(l) { return l.map(function (x) { return { type: 'public-key', id: oct(x) }; }); }
+  /* Le défi est demandé d'avance : l'iPhone refuse une passkey qui arrive trop longtemps après l'appui sur le bouton */
+  var PRET = null;
+  function preparer(creer) { var p = PRET = { creer: creer, t: Date.now(), d: null }; p.attente = cnx('passkeyDefi', { creer: creer }).then(function (d) { p.d = d; return d; }); p.attente.catch(function () {}); return p; }
+  function defi(creer, f) {
+    var p = PRET && PRET.creer === creer && Date.now() - PRET.t < 240000 ? PRET : preparer(creer); PRET = null;
+    return (p.d ? f(p.d) : p.attente.then(f)).catch(function (e) { preparer(creer); throw e; });
+  }
+  function passkeyCreer() {
+    return defi(true, function (d) {
+      return navigator.credentials.create({ publicKey: { challenge: oct(d.defi), rp: { id: location.hostname, name: 'Applis Lemslab' }, user: { id: oct(d.utilisateur), name: 'Applis Lemslab : ' + d.nom, displayName: d.nom },
+        pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }], excludeCredentials: cles(d.cles), authenticatorSelection: { residentKey: 'preferred', userVerification: 'required' }, attestation: 'none', timeout: 120000 } });
+    }).then(function (c) {
+      var pk = c.response.getPublicKey && c.response.getPublicKey(); if (!pk) throw new Error('Ce navigateur est trop ancien pour les passkeys. Essaie avec Chrome ou Safari à jour.');
+      return cnx('passkeyCreer', { id: b64(c.rawId), cle: b64(pk), client: b64(c.response.clientDataJSON) });
+    }).then(function () { commun('pk', '1'); }, function (e) { if (e && e.name === 'InvalidStateError') { commun('pk', '1'); return; } throw e; });   /* déjà une passkey sur cet appareil : on entre */
+  }
+  function passkeyEntrer() {
+    return defi(false, function (d) {
+      return navigator.credentials.get({ publicKey: { challenge: oct(d.defi), rpId: location.hostname, allowCredentials: cles(d.cles), userVerification: 'required', timeout: 120000 } });
+    }).then(function (c) {
+      var ici = c.authenticatorAttachment !== 'cross-platform';   /* passkey du téléphone utilisée sur un PC : on proposera d'en créer une ici */
+      return cnx('passkeyEntrer', { id: b64(c.rawId), client: b64(c.response.clientDataJSON), auth: b64(c.response.authenticatorData), signature: b64(c.response.signature) }).then(function (r) { r.parPasskey = ici; return r; });
+    }).then(connecte);
+  }
+  function motPasskey(e) {
+    return e.name === 'NotAllowedError' ? 'La passkey n’a pas été validée. Réessaie, et vérifie que le verrouillage de l’écran (empreinte, visage ou code) est activé sur cet appareil.'
+      : e.name === 'NotSupportedError' || e.name === 'ConstraintError' ? 'Cet appareil n’a pas de verrouillage compatible. Active l’empreinte, le visage ou un code d’écran, puis réessaie.'
+      : e.name === 'SecurityError' || e.name === 'NotReadableError' || e.name === 'UnknownError' ? 'Le navigateur bloque la passkey ici. Ouvre ton lien dans Chrome ou Safari.' : '';
+  }
+  /* Rappel discret en haut de l'appli, tant que cet appareil n'a pas de passkey */
+  function rappel() {
+    if (!S || !passkeyPossible() || !aProposer()) return;
+    var b = document.createElement('div'); b.id = 'cnx-rappel'; b.setAttribute('role', 'region'); b.setAttribute('aria-label', 'Passkey');
+    b.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 12px;background:#1e293b;color:#f1f5f9;font:15px/1.4 system-ui,sans-serif';
+    b.innerHTML = '<span style="flex:1 1 180px" id="cnx-mot" role="status">🔑 Entre avec ton empreinte la prochaine fois.</span><button type="button" id="cnx-oui" style="min-height:44px;padding:0 14px;border:0;border-radius:10px;background:#fbbf24;color:#1e1b0b;font:inherit;font-weight:700">Créer ma passkey</button><button type="button" id="cnx-non" style="min-height:44px;padding:0 12px;border:0;border-radius:10px;background:#334155;color:#f1f5f9;font:inherit">Plus tard</button>';
+    document.body.insertBefore(b, document.body.firstChild); preparer(true);
+    $('cnx-non').onclick = function () { commun('tard', String(Date.now())); b.remove(); };
+    $('cnx-oui').onclick = function () { var o = this; o.disabled = true; passkeyCreer().then(function () { $('cnx-mot').textContent = '✅ Passkey créée.'; setTimeout(function () { b.remove(); }, 2500); o.remove(); }).catch(function (e) { o.disabled = false; $('cnx-mot').textContent = motPasskey(e) || e.message; }); };
+  }
+
+  /* ---------- l'appli : chargée après la connexion, google.script.run est remplacé par des appels web ---------- */
+  function deconnecter() { cnx('sortir').catch(function () {}).then(function () { SS.ecrire(''); location.reload(); }); }
+  function pont() {
+    var gs = { url: { getLocation: function (cb) { cb({ parameter: { k: K } }); } } };
+    Object.defineProperty(gs, 'run', { get: function () {
+      var ok = null, ko = null, p = new Proxy({}, { get: function (t, nom) {
+        if (nom === 'withSuccessHandler') return function (f) { ok = f; return p; };
+        if (nom === 'withFailureHandler') return function (f) { ko = f; return p; };
+        if (nom === 'withUserObject') return function () { return p; };
+        return function () { poster(nom, Array.prototype.slice.call(arguments)).then(function (r) { if (ok) ok(r); }, function (e) { if (e.cnx) { SS.ecrire(''); location.reload(); return; } if (ko) ko(e); }); };
+      } });
+      return p;
+    } });
+    window.google = { script: gs }; window.APPLI_EXTERNE = true; window.cnxDeconnecter = deconnecter;
+  }
+  function ouvrir() {
+    return poster('page', []).then(function (h) {
+      pont();
+      document.open(); document.write(h.replace('<head>', '<head><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#0f172a"><title>' + esc(NOM) + '</title>')); document.close();
+      if (document.body) rappel(); else document.addEventListener('DOMContentLoaded', rappel);
+    });
+  }
+  depart();
+})();
+</script>
+</body>
 </html>
